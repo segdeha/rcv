@@ -302,6 +302,7 @@ class App {
       });
 
       const maxRank = candidates.length;
+      const isFinalRound = i === rounds.length - 1;
 
       html += `
         <table>
@@ -321,7 +322,8 @@ class App {
         const { name, results } = candidate;
         const { count, percentage } = results;
 
-        const winner = percentage >= 50 ? ' class="winner"' : '';
+        // highlight the winner(s) reported by the tally, in the final round
+        const winner = isFinalRound && winners.includes(name) ? ' class="winner"' : '';
 
         trs_rounds += `
           <tr>

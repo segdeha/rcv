@@ -86,7 +86,8 @@ const countMultiVotes = [
   { voter: 'Pete Seeger',   ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 2 },{ candidate: 'Sriracha', rank: 1 }]},
   { voter: 'Deb Downer',    ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 0 },{ candidate: 'Sriracha', rank: 0 }]},
 ];
-const countMultiExpected = {"totalActiveBallots":12,"candidateResults":{"Yellow Bird":{"count":3,"percentage":25},"Chipotle Cholula":{"count":4,"percentage":33},"Tabasco":{"count":1,"percentage":8},"Sriracha":{"count":3,"percentage":25}}};
+// Deb Downer's ballot has no ranked candidates, so it doesn't count towards the total
+const countMultiExpected = {"totalActiveBallots":11,"candidateResults":{"Yellow Bird":{"count":3,"percentage":27},"Chipotle Cholula":{"count":4,"percentage":36},"Tabasco":{"count":1,"percentage":9},"Sriracha":{"count":3,"percentage":27}}};
 
 // tally multi-round vote
 const tallyVotes = [
@@ -103,7 +104,38 @@ const tallyVotes = [
   { voter: 'Pete Seeger',   ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 2 },{ candidate: 'Sriracha', rank: 1 }]},
   { voter: 'Deb Downer',    ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 0 },{ candidate: 'Sriracha', rank: 0 }]},
 ];
-const tallyExpected = {"rounds":[{"roundNumber":1,"totalActiveBallots":12,"candidateResults":{"Yellow Bird":{"count":3,"percentage":25},"Chipotle Cholula":{"count":4,"percentage":33},"Tabasco":{"count":1,"percentage":8},"Sriracha":{"count":3,"percentage":25}}},{"roundNumber":2,"totalActiveBallots":11,"candidateResults":{"Yellow Bird":{"count":4,"percentage":36},"Chipotle Cholula":{"count":4,"percentage":36},"Tabasco":{"count":0,"percentage":0},"Sriracha":{"count":3,"percentage":27}}},{"roundNumber":3,"totalActiveBallots":11,"candidateResults":{"Yellow Bird":{"count":5,"percentage":45},"Chipotle Cholula":{"count":4,"percentage":36},"Tabasco":{"count":0,"percentage":0},"Sriracha":{"count":0,"percentage":0}}},{"roundNumber":4,"totalActiveBallots":9,"candidateResults":{"Yellow Bird":{"count":9,"percentage":100},"Chipotle Cholula":{"count":0,"percentage":0},"Tabasco":{"count":0,"percentage":0},"Sriracha":{"count":0,"percentage":0}}}],"winners":["Yellow Bird"],"candidates":[{"candidate":"Yellow Bird","status":"active","currentRoundVotes":9,"currentRoundPercentage":100,"counts":{"0":3,"1":3,"2":6}},{"candidate":"Chipotle Cholula","status":"eliminated","currentRoundVotes":0,"currentRoundPercentage":0,"counts":{"0":5,"1":4,"2":3}},{"candidate":"Tabasco","status":"eliminated","currentRoundVotes":0,"currentRoundPercentage":0,"counts":{"0":9,"1":1,"2":2}},{"candidate":"Sriracha","status":"eliminated","currentRoundVotes":0,"currentRoundPercentage":0,"counts":{"0":9,"1":3}}]};
+// in round 3, the two Tabasco/Sriracha ballots are exhausted, which leaves Yellow Bird with 5 of 9 active ballots
+const tallyExpected = {"rounds":[{"roundNumber":1,"totalActiveBallots":11,"candidateResults":{"Yellow Bird":{"count":3,"percentage":27},"Chipotle Cholula":{"count":4,"percentage":36},"Tabasco":{"count":1,"percentage":9},"Sriracha":{"count":3,"percentage":27}}},{"roundNumber":2,"totalActiveBallots":11,"candidateResults":{"Yellow Bird":{"count":4,"percentage":36},"Chipotle Cholula":{"count":4,"percentage":36},"Tabasco":{"count":0,"percentage":0},"Sriracha":{"count":3,"percentage":27}}},{"roundNumber":3,"totalActiveBallots":9,"candidateResults":{"Yellow Bird":{"count":5,"percentage":56},"Chipotle Cholula":{"count":4,"percentage":44},"Tabasco":{"count":0,"percentage":0},"Sriracha":{"count":0,"percentage":0}}}],"winners":["Yellow Bird"],"candidates":[{"candidate":"Yellow Bird","status":"active","currentRoundVotes":5,"currentRoundPercentage":56,"counts":{"0":3,"1":3,"2":6}},{"candidate":"Chipotle Cholula","status":"active","currentRoundVotes":4,"currentRoundPercentage":44,"counts":{"0":5,"1":4,"2":3}},{"candidate":"Tabasco","status":"eliminated","currentRoundVotes":0,"currentRoundPercentage":0,"counts":{"0":9,"1":1,"2":2}},{"candidate":"Sriracha","status":"eliminated","currentRoundVotes":0,"currentRoundPercentage":0,"counts":{"0":9,"1":3}}]};
+
+// tally a 50/50 split: neither candidate has a majority, so it's a tie
+const tallyTieCandidates = ['Yellow Bird', 'Chipotle Cholula', 'Tabasco'];
+const tallyTieVotes = [
+  { voter: 'Sally Ride',    ranks: [{ candidate: 'Yellow Bird', rank: 1 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 0 }]},
+  { voter: 'Father Time',   ranks: [{ candidate: 'Yellow Bird', rank: 1 },{ candidate: 'Chipotle Cholula', rank: 0 },{ candidate: 'Tabasco', rank: 0 }]},
+  { voter: 'Wilma Rudolph', ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 1 },{ candidate: 'Tabasco', rank: 0 }]},
+  { voter: 'Jesse Owens',   ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 1 },{ candidate: 'Tabasco', rank: 0 }]},
+];
+const tallyTieExpected = ['Yellow Bird', 'Chipotle Cholula'];
+
+// tally a three-way tie: no candidate gets eliminated, all three are tied
+const tallyThreeWayTieExpected = { rounds: 1, winners: ['Yellow Bird', 'Chipotle Cholula', 'Tabasco'] };
+
+// tally 50 vs 51 votes: 50/101 rounds to 50%, but it isn't a majority
+const tallyCloseCandidates = ['Yellow Bird', 'Chipotle Cholula'];
+const tallyCloseVotes = [];
+for (let i = 0; i < 50; i += 1) {
+  tallyCloseVotes.push({ voter: `Yellow Bird fan ${i}`, ranks: [{ candidate: 'Yellow Bird', rank: 1 },{ candidate: 'Chipotle Cholula', rank: 0 }]});
+}
+for (let i = 0; i < 51; i += 1) {
+  tallyCloseVotes.push({ voter: `Chipotle Cholula fan ${i}`, ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 1 }]});
+}
+const tallyCloseExpected = ['Chipotle Cholula'];
+
+// tally only blank ballots: no winner, and no empty extra rounds
+const tallyBlankVotes = [
+  { voter: 'Deb Downer', ranks: [{ candidate: 'Yellow Bird', rank: 0 },{ candidate: 'Chipotle Cholula', rank: 0 }]},
+];
+const tallyBlankExpected = { rounds: 1, winners: [] };
 
 function init() {
   const rcv = new RCV();
@@ -139,6 +171,20 @@ function init() {
     candidatesExtendedActual,
     tallyVotes
   ), tallyExpected);
+
+  // test a 50/50 tie
+  addResult('rcv.tally (tie)', rcv.tally(tallyTieCandidates, tallyTieVotes).winners, tallyTieExpected);
+
+  // test a three-way tie
+  const threeWayTie = rcv.tally(tallyTieCandidates, countDrawVotes);
+  addResult('rcv.tally (three-way tie)', { rounds: threeWayTie.rounds.length, winners: threeWayTie.winners }, tallyThreeWayTieExpected);
+
+  // test a close vote where rounding would otherwise suggest a majority
+  addResult('rcv.tally (close)', rcv.tally(tallyCloseCandidates, tallyCloseVotes).winners, tallyCloseExpected);
+
+  // test only blank ballots
+  const blank = rcv.tally(tallyCloseCandidates, tallyBlankVotes);
+  addResult('rcv.tally (blank)', { rounds: blank.rounds.length, winners: blank.winners }, tallyBlankExpected);
 
   document.getElementById('results').innerHTML = results.join('');
 }

@@ -162,7 +162,12 @@ class RCV {
     });
 
     const activeBallotsInRound = allBallots.filter(ballot => ballot.status === RCV.STATUS_ACTIVE);
-    const totalActiveBallotsCount = activeBallotsInRound.length;
+
+    // Only ballots that are allocated to an active candidate count towards
+    // this round’s total. Ballots that become exhausted during allocation
+    // (all DNR, or every remaining ranked candidate eliminated) are left out,
+    // otherwise they would inflate the denominator used for the majority check.
+    let totalActiveBallotsCount = 0;
 
     // Allocate each active ballot and tally votes for this round
     activeBallotsInRound.forEach(ballot => {
@@ -174,6 +179,7 @@ class RCV {
           .find(candidate => candidate.candidate === allocatedCandidateName);
         if (obj) {
           obj.currentRoundVotes += 1;
+          totalActiveBallotsCount += 1;
         }
       }
     });
@@ -236,12 +242,13 @@ class RCV {
         .candidates
         .filter(candidate => candidate.status === RCV.STATUS_ACTIVE);
 
+      // A candidate wins if they have more than half of the active ballots.
+      // Compare raw counts rather than the rounded percentage, so that e.g.
+      // 50 of 101 ballots (49.5%, displayed as 50%) is not a majority, and a
+      // 50/50 split doesn’t hand the win to whichever candidate is listed first.
+      const { totalActiveBallots } = currentRoundTally;
       for (const candidateObj of activeCandidates) {
-        // A candidate wins if they have 50% or more of the active ballots AND have actual votes
-        if (
-            candidateObj.currentRoundPercentage >= 50 &&
-            candidateObj.currentRoundVotes > 0
-           ) {
+        if (candidateObj.currentRoundVotes * 2 > totalActiveBallots) {
           winnerFound = true;
           winners.push(candidateObj.candidate);
           return; // Exit the runRound function, as a winner is found
@@ -271,6 +278,17 @@ class RCV {
         const candidatesToEliminate = activeCandidates
           .filter(candidate => candidate.currentRoundVotes === lowestVoteCount);
 
+        // If every remaining candidate is tied, eliminating them all would
+        // leave nobody. Stop here instead: it’s a tie between them, or no
+        // winner at all if there are no votes left to count.
+        if (candidatesToEliminate.length === activeCandidates.length) {
+          if (lowestVoteCount > 0) {
+            winnerFound = true;
+            winners.push(...activeCandidates.map(candidate => candidate.candidate));
+          }
+          return;
+        }
+
         // Mark identified candidates as eliminated in the main this.candidates array
         candidatesToEliminate.forEach(cToElim => {
           const candidateInMainList = this
@@ -281,25 +299,8 @@ class RCV {
           }
         });
 
-        // Check if any candidates were actually eliminated to prevent infinite loops
-        const activeCandidatesAfterElimination = this
-          .candidates
-          .filter(candidate => candidate.status === RCV.STATUS_ACTIVE);
-        if (activeCandidatesAfterElimination.length < activeCandidates.length) {
-          // Recurse to the next round if eliminations occurred
-          runRound();
-        }
-        else {
-          // This means no candidates were eliminated in this step (e.g., all remaining tied with 0 votes)
-          // or all candidates have been eliminated.
-          // If there's a tie for winner and all have 50% (unlikely in standard IRV but possible with rounding)
-          // or if all remaining candidates have 0 votes and are tied, no clear winner.
-          // For simplicity, we'll just return what we have.
-          if (activeCandidates.length > 0) {
-             // This might be a scenario where all remaining candidates are tied with 0 votes
-             // or some other deadlock. No clear winner.
-          }
-        }
+        // At least one candidate is still active, so run the next round
+        runRound();
       }
     };
 

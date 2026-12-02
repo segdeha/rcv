@@ -5,8 +5,8 @@ RCV is a simple [ranked-choice voting](https://en.wikipedia.org/wiki/Ranked_voti
 Instant runoff works as follows:
 
 1. Count the number of 1st-ranked votes for each candidate
-2. If any candidate reaches 50% of the votes, they win
-3. If no candidate reaches 50%, eliminate the candidate with the lowest number of 1st-ranked votes
+2. If any candidate has more than 50% of the votes, they win
+3. If no candidate has more than 50%, eliminate the candidate with the lowest number of 1st-ranked votes
 4. Allocate the ballots for the just-eliminated candidate to each ballot’s next-highest-ranked active candidate
 5. GOTO 1
 

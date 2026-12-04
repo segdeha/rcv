@@ -215,6 +215,16 @@ class App {
     return votes;
   }
 
+  // escape a user-supplied string for use in HTML text and attribute values
+  escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   // build some HTML based on an array of strings
   // the html result from this function should be of the following form:
   // <li class="list-item" draggable data-item-name="Item A">
@@ -227,9 +237,10 @@ class App {
 
     let html = '';
     shuffledItems.forEach(item => {
+      const escaped = this.escapeHTML(item);
       html += `
-        <li class="list-item" draggable="true" data-item-name="${item}">
-          <span>${item}</span>
+        <li class="list-item" draggable="true" data-item-name="${escaped}">
+          <span>${escaped}</span>
           <span class="delete-item"></span>
           <input type="hidden" value="0">
         </li>
@@ -262,7 +273,7 @@ class App {
     let trs_raw = '';
     candidates.forEach(candidate => {
       let tr = '<tr>';
-      tr += `<td>${candidate.candidate}</td>`;
+      tr += `<td>${this.escapeHTML(candidate.candidate)}</td>`;
       for (let i = 1; i <= maxRank; i += 1) {
         if ('undefined' !== typeof candidate.counts[i]) {
           tr += `<td>${candidate.counts[i]}</td>`;
@@ -325,7 +336,7 @@ class App {
 
         trs_rounds += `
           <tr>
-            <td>${name}</td>
+            <td>${this.escapeHTML(name)}</td>
             <td${winner}>${percentage}</td>
             <td>${count}</td>
           </tr>
@@ -340,7 +351,7 @@ class App {
 
     return `
       ${html}
-      <p><strong>Voters:</strong> ${voters.join(', ')}</p>
+      <p><strong>Voters:</strong> ${voters.map(voter => this.escapeHTML(voter)).join(', ')}</p>
     `
   }
 
